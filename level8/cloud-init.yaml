@@ -1,0 +1,33 @@
+#cloud-config
+users:
+  - name: ubuntu
+    groups: sudo
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+write_files:
+  - path: /opt/simple_web/server.py
+    permissions: "0755"
+    content: |
+      ${indent(6, server_py)}
+  - path: /etc/systemd/system/simple-web.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Простой веб-сервер
+      After=network.target
+
+      [Service]
+      Environment=INSTANCE_NAME=${instance_name}
+      Environment=PORT=8080
+      ExecStart=/usr/bin/python3 /opt/simple_web/server.py
+      Restart=on-failure
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now simple-web.service
